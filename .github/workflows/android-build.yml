@@ -18,7 +18,7 @@ jobs:
           node-version: "22"
 
       - name: Install pnpm
-        run: npm install -g pnpm
+        run: npm install -g pnpm@10
 
       - name: Setup Rust & Android target
         uses: dtolnay/rust-toolchain@stable
@@ -32,9 +32,15 @@ jobs:
           accept-android-sdk-licenses: true
 
       - name: Install frontend dependencies
+        env:
+          npm_config_manage_package_manager_versions: "false"
         run: |
-          if [ -f package.json ]; then pnpm install --no-frozen-lockfile; fi
-          if [ -f ui/package.json ]; then pnpm --dir ui install --no-frozen-lockfile; fi
+          if [ -f package.json ]; then
+            pnpm install --no-frozen-lockfile --config.allowBuilds=true
+          fi
+          if [ -f ui/package.json ]; then
+            pnpm --dir ui install --no-frozen-lockfile --config.allowBuilds=true
+          fi
 
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2.0.0" --locked
@@ -49,7 +55,9 @@ jobs:
         run: cargo tauri android build --apk --ci
 
       - name: Upload APK artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: synkopa-android-apk
           path: "**/app/build/outputs/apk/**/*.apk"
+          if-no-files-found: ignore
