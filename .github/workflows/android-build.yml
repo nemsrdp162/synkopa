@@ -15,8 +15,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
-          cache: "npm"
+          node-version: "22"
 
       - name: Setup Rust & Android target
         uses: dtolnay/rust-toolchain@stable
@@ -31,7 +30,16 @@ jobs:
           ndk: "27.0.12077973"
 
       - name: Install frontend dependencies
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          elif [ -f pnpm-lock.yaml ]; then
+            corepack enable && pnpm install --frozen-lockfile
+          elif [ -f yarn.lock ]; then
+            yarn install --frozen-lockfile
+          elif [ -f package.json ]; then
+            npm install
+          fi
 
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2.0.0" --locked
