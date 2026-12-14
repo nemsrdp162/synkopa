@@ -42,6 +42,12 @@ jobs:
             pnpm --dir ui install --no-frozen-lockfile --config.allowBuilds=true
           fi
 
+      - name: Build frontend UI
+        run: |
+          if [ -f ui/package.json ]; then
+            pnpm --dir ui build
+          fi
+
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2.0.0" --locked
 
@@ -52,7 +58,7 @@ jobs:
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
           ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
-        run: cargo tauri android build --apk --ci
+        run: cargo tauri android build --apk --ci --config '{"build":{"beforeBuildCommand":""}}'
 
       - name: Upload APK artifact
         if: always()
