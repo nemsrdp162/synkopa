@@ -48,6 +48,24 @@ jobs:
             pnpm --dir ui build
           fi
 
+      - name: Patch Android unsupported shm calls in plugin-sandbox
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+
+          p = Path("crates/plugin-sandbox/src/shm.rs")
+          if p.exists():
+              src = p.read_text(encoding="utf-8")
+              if "#[cfg(target_os = \"android\")]" not in src:
+                  stub = """#[cfg(target_os = "android")]
+          unsafe fn shm_open(_name: *const std::ffi::c_char, _oflag: std::ffi::c_int, _mode: std::ffi::c_uint) -> std::ffi::c_int { -1 }
+          #[cfg(target_os = "android")]
+          unsafe fn shm_unlink(_name: *const std::ffi::c_char) -> std::ffi::c_int { -1 }
+          """
+                  p.write_text(stub + "\n" + src, encoding="utf-8")
+                  print("Patched shm.rs for android")
+          EOF
+
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "^2.0.0" --locked
 
